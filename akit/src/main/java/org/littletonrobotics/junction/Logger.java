@@ -52,6 +52,7 @@ public class Logger {
   private static String robotBasePrefix = "RobotBase";
   private static Map<String, String> metadata = new HashMap<>();
   private static ConsoleSource console = null;
+  private static long consoleIndex = 0;
   private static List<LoggedNetworkInput> dashboardInputs = new ArrayList<>();
   private static final GcStatsCollector gcStatsCollector = new GcStatsCollector();
   private static boolean enableConsole = true;
@@ -405,12 +406,14 @@ public class Logger {
       }
       long consoleCaptureStart = RobotController.getMonotonicTime();
       if (enableConsole) {
-        String consoleData = console.getNewData();
+        String newConsoleData = console.getNewData();
         if (extraConsoleData != null) {
-          consoleData += extraConsoleData;
+          newConsoleData += extraConsoleData;
         }
-        if (!consoleData.isEmpty()) {
-          recordOutput("Console", consoleData.trim());
+        if (!newConsoleData.isEmpty()) {
+          if (consoleIndex == 0) recordOutput("Console/.type", "ConsoleData"); // Publish ConsoleData type for the first publish
+          recordOutput("Console/data", newConsoleData.trim());
+          recordOutput("Console/index", consoleIndex++);
         }
       }
       long gcStatsStart = RobotController.getMonotonicTime();
