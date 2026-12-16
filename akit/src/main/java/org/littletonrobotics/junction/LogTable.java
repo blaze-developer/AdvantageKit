@@ -1416,6 +1416,15 @@ public class LogTable {
   }
 
   /**
+   * Registers a custom unit with the LogTable for use in replaying measure arrays.
+   * This is required to replay Measure values of non standard units not included in WPILib.
+   * @param customUnit
+   */
+  public static void registerCustomUnit(Unit customUnit) {
+    unitsByName.putIfAbsent(customUnit.getBaseUnit().name(), customUnit.getBaseUnit());
+  }
+
+  /**
    * Reads a Measure array value from the table.
    *
    * @param <M> The measure type.

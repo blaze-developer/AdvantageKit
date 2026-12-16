@@ -11,11 +11,22 @@ import static org.junit.jupiter.api.Assertions.assertArrayEquals;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.wpilib.units.Units.Degrees;
+import static org.wpilib.units.Units.FeetPerSecond;
+import static org.wpilib.units.Units.InchesPerSecond;
+import static org.wpilib.units.Units.Kilograms;
+import static org.wpilib.units.Units.MetersPerSecond;
 import static org.wpilib.units.Units.Radians;
 import static org.wpilib.units.Units.Rotations;
+import static org.wpilib.units.Units.Second;
 
 import org.junit.jupiter.api.Test;
+import org.wpilib.units.AngleUnit;
+import org.wpilib.units.MassUnit;
+import org.wpilib.units.Measure;
+import org.wpilib.units.VelocityUnit;
 import org.wpilib.units.measure.Angle;
+import org.wpilib.units.measure.LinearVelocity;
+import org.wpilib.units.measure.Velocity;
 
 /*
  * Units tests for testing storing/retrieving entries in a log table.
@@ -99,6 +110,25 @@ public class LogTableTest {
   }
 
   @Test
+  public void TestVelocityMeasureArrayRecordPassthrough() {
+    LogTable table = new LogTable(0);
+
+    LinearVelocity[] angles = {MetersPerSecond.of(0.25), FeetPerSecond.of(90), InchesPerSecond.of(6.28)};
+    table.put("AnglesRecord", angles);
+
+    LinearVelocity[] emptyArray = {};
+    LinearVelocity[] restoredAngles = table.getMeasures("AnglesRecord", emptyArray);
+
+    assertArrayEquals(angles, restoredAngles);
+
+    // Verify that the delegation redirected it to a measure array instead of a struct array
+    for (int i = 0; i < angles.length; i++) {
+      assertEquals(angles[i].baseUnitMagnitude(), table.get("AnglesRecord").getDoubleArray()[i]);
+      assertEquals(angles[i].baseUnit().name(), table.get("AnglesRecord").unitStr);
+    }
+  }
+
+  @Test
   public void TestStandardRecord() {
     LogTable table = new LogTable(0);
 
@@ -112,5 +142,41 @@ public class LogTableTest {
 
     // Verify that it is stored as a struct
     assertTrue(table.get("NormalRecord").customTypeStr.startsWith("struct:"));
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void TestNonRecordMeasureArray() {
+    LogTable table = new LogTable(0);
+
+    Measure<AngleUnit>[] measures = new Measure[] { Degrees.of(10), Degrees.of(45) };
+    table.putMeasures("NonRecordMeasures", measures);
+
+    Measure<AngleUnit>[] emptyArray = new Measure[] {};
+    Measure<AngleUnit>[] restored = table.getMeasures("NonRecordMeasures", emptyArray);
+
+    assertArrayEquals(measures, restored);
+  }
+
+  @Test
+  @SuppressWarnings("unchecked")
+  public void TestCustomUnitMeasureArray() {
+    LogTable table = new LogTable(0);
+
+    VelocityUnit<MassUnit> kgPerSecond = Kilograms.per(Second);
+
+    LogTable.registerCustomUnit(kgPerSecond);
+
+    Velocity<MassUnit>[] start = new Velocity[] {
+      kgPerSecond.of(10),
+      kgPerSecond.of(5)
+    };
+
+    table.putMeasures("CustomMeasures", start);
+
+    Velocity<MassUnit>[] empty = new Velocity[] {};
+    Velocity<MassUnit>[] roundtrip = table.getMeasures("CustomMeasures", empty);
+
+    assertArrayEquals(start, roundtrip);
   }
 }
